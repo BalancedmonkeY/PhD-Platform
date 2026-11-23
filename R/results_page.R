@@ -48,9 +48,10 @@ results_page_ui <- function(id) {
 #' @param studies Reactive latest studies from LSR
 #' @param latest_data_df Reactive dataframe of information about the latest data
 #' @param results_summary Reactive dataframe that summarises latest results
+#' @param new_studies Reactive list of new studies
 #'
 #' @return nothing yet
-results_page_server <- function(id, data, studies, latest_data_df, results_summary) {
+results_page_server <- function(id, data, studies, latest_data_df, results_summary, new_studies) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -72,14 +73,10 @@ results_page_server <- function(id, data, studies, latest_data_df, results_summa
         no_included_studies <- latest_update()$No_studies
         update_search_date <- format(latest_update()$Search_date, "%d %B %Y")
         published <- stringr::str_detect(latest_update()$Status, "peer-reviewed update")
-        
-        # Obtain row of data not yet included (if exists)
-        row_new_studies <- latest_data_df() %>% 
-          filter(stringr::str_detect(Status, "not yet included"))
-        
+
         # Extract wanted elements
-        if (nrow(row_new_studies) != 0) {
-          no_new_studies <- row_new_studies$No_studies - no_included_studies
+        if (nrow(new_studies()) != 0) {
+          no_new_studies <- nrow(new_studies())
         } else {
           no_new_studies <- NA
         }
@@ -95,7 +92,7 @@ results_page_server <- function(id, data, studies, latest_data_df, results_summa
           new_text <- ""
         } else {
           new_text <- paste0("There are ", no_new_studies, 
-                             " new study/ies identified that will be included in a future update.")
+                             " new study/ies identified that will be included/updated in a future update.")
         }
         
         # HTML collated statements

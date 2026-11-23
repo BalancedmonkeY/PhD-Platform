@@ -788,7 +788,7 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
       #--------------------#
       
       return(list(
-        suggested_scenarios = suggested_scenarios
+        
       ))
       
     }

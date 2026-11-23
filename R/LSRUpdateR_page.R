@@ -33,10 +33,12 @@ LSRUpdateR_page_ui <- function(id) {
 #' @param latest_data_df Reactive dataframe of summarised latest data
 #' @param data_object Reactive Data for LSRUpdateR (includes datasets, last search date, and unique studies)
 #' @param results_summary Reactive dataframe of summary of results
+#' @param non_peer_review_update ReactiveVal of non-peer reviewed update summary
 #' @param demo_date The current date for the demo
+#' @param new_studies Reactive vector of names of new studies
 #'
 #' @return 
-LSRUpdateR_page_server <- function(id, parent_session, activity, latest_data_df, data_object, results_summary, demo_date) {
+LSRUpdateR_page_server <- function(id, parent_session, activity, latest_data_df, data_object, results_summary, non_peer_review_update, demo_date, new_studies) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -72,9 +74,18 @@ LSRUpdateR_page_server <- function(id, parent_session, activity, latest_data_df,
       )
       
       ## Manual update page ##
+      
       LSRUpdateR_manual_update_server(
         id = "manual_update_page",
-        LSRUpdateR_session = session
+        LSRUpdateR_session = session,
+        new_studies = new_studies,
+        activity = activity, 
+        demo_date = demo_date, 
+        latest_data_df = latest_data_df, 
+        non_peer_review_update = non_peer_review_update, 
+        results_summary = results_summary, 
+        data_object = data_object, 
+        thresholds = LSRUpdateR_home_obj$thresholds
       )
 
       ## Confirmation page ##
@@ -85,9 +96,11 @@ LSRUpdateR_page_server <- function(id, parent_session, activity, latest_data_df,
         active_page = current_page,
         LSRUpdateR_results = LSRUpdateR_home_obj$LSRUpdateR_results,
         activity = activity,
-        suggested_scenarios = LSRUpdateR_results_obj$suggested_scenarios,
         results_summary = results_summary,
-        thresholds = LSRUpdateR_home_obj$thresholds
+        thresholds = LSRUpdateR_home_obj$thresholds,
+        non_peer_review_update = non_peer_review_update,
+        latest_data_df = latest_data_df,
+        demo_date = demo_date
       )
       
     }

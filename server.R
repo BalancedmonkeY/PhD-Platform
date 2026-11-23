@@ -88,18 +88,23 @@ server <- function(input, output, session) {
   current_date <- reactive({input$demo_date})
   
   
-  ## Initialise Reactive Activity Log ##
-  #------------------------------------#
+  ## Initialise Reactive Items ##
+  #-----------------------------#
   
   latest_activity <- reactiveVal(
     readRDS('Saved_dfs/activity_log.rds')
   )
   
-  ## Initialise Summary of Results ##
-  #---------------------------------#
-  
   results_summary <- reactiveVal(
     readRDS("Saved_dfs/results_summary.rds")
+  )
+  
+  non_peer_review_update <- reactiveVal(
+    readRDS("Saved_dfs/non_published_update.rds")
+  )
+  
+  published_updates <- reactiveVal(
+    readRDS("Saved_dfs/published_updates.rds")
   )
   
 
@@ -109,7 +114,9 @@ server <- function(input, output, session) {
   data_object <- data_page_server(
     id = "data",
     demo_date = current_date,
-    activity = latest_activity
+    activity = latest_activity,
+    non_peer_review_update = non_peer_review_update,
+    published_updates = published_updates 
   )
   
   
@@ -123,6 +130,8 @@ server <- function(input, output, session) {
     last_search_date = data_object$last_search_date,
     studies = data_object$studies,
     results_summary = results_summary,
+    non_peer_review_update = non_peer_review_update,
+    published_updates = published_updates,
     parent_session = session)
   
   
@@ -134,7 +143,8 @@ server <- function(input, output, session) {
     data = data_object$data,
     studies = data_object$studies,
     latest_data_df = home_obj$latest_data_df,
-    results_summary = results_summary
+    results_summary = results_summary,
+    new_studies = data_object$new_studies
   )
   
   ### Activity Log Server ###
@@ -144,12 +154,6 @@ server <- function(input, output, session) {
     id = "activity",
     activity_log = latest_activity
   )
-  
-  # Save activity log for future loads
-  observe({
-    saveRDS(latest_activity(), 'Saved_dfs/activity_log.rds')
-  })
-  
   
   ### LSRUpdateR Server ###
   #-----------------------#
@@ -161,12 +165,16 @@ server <- function(input, output, session) {
     latest_data_df = home_obj$latest_data_df,
     data_object = data_object,
     results_summary = results_summary,
-    demo_date = current_date
+    non_peer_review_update = non_peer_review_update,
+    demo_date = current_date,
+    new_studies = data_object$new_studies
   )
   
-  # Save summary of results for future loads
+  # Save reactiveVals for future loads
   observe({
     saveRDS(results_summary(), "Saved_dfs/results_summary.rds")
+    saveRDS(non_peer_review_update(), 'Saved_dfs/non_published_update.rds')
+    saveRDS(latest_activity(), 'Saved_dfs/activity_log.rds')
   })
   
 

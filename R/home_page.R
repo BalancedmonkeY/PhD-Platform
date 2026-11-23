@@ -30,21 +30,18 @@ home_page_ui <- function(id) {
 #' @param last_search_date Reactive date for most recent search
 #' @param studies Reactive dataframe of unique studies that are included in the review
 #' @param results_summary Reactive dataframe of summary of results
+#' @param non_peer_review_update ReactiveVal of non-peer reviewed update summary
+#' @param published_updates ReactiveVal of all the published updates
 #' @param parent_session Parameter to pass the app session through to the other modules
 #'
 #' @return nothing yet
-home_page_server <- function(id, demo_date, activity, last_search_date, studies, results_summary, parent_session) {
+home_page_server <- function(id, demo_date, activity, last_search_date, studies, results_summary, non_peer_review_update, published_updates, parent_session) {
   moduleServer(
     id,
     function(input, output, session) {
       
       ### Latest Data ###
       #-----------------#
-      
-      # Read in recorded table of published updates
-      published_updates <- reactiveVal(
-        readRDS("Saved_dfs/published_updates.rds")
-      )
       
       # Take most recent published update
       latest_published_update <- reactive({
@@ -53,23 +50,25 @@ home_page_server <- function(id, demo_date, activity, last_search_date, studies,
         df
       })
       
-      # Read in recorded non-peer-review update status
-      non_peer_review_update <- reactiveVal(
-        readRDS("Saved_dfs/non_published_update.rds")
-      )
+      # Vector of new studies #
+      new_studies <- reactive({
+        # Extract last data activity (and what search date was reported)
+        previous_search_date <- ifelse(is.null(non_peer_review_update()),
+                                       published_updates() %>% filter(Publish_date == max(published_updates()$Publish_date)) %>% select("Search_date"),
+                                       non_peer_review_update()$Search_date)
+        # Obtain vector of names of latest
+        studies() %>% filter(Included_Date > previous_search_date & Included_Date <= last_search_date()) %>%
+          select("Study")
+      })
       
       # Summary of latest data regardless of update
       latest_data_row <- reactive({
-        current_studies <- nrow(studies()[studies()$Included_Date <= last_search_date() & studies()$Excluded_Date > last_search_date(),])
-        previous_studies <- ifelse(is.null(non_peer_review_update()),
-                                   latest_published_update()$No_studies,
-                                   non_peer_review_update()$No_studies)
-        status_text <- if (current_studies - previous_studies == 0) {
+        status_text <- if (nrow(new_studies()) == 0) {
           "All studies are included in latest analysis."
         } else {
-          paste0(current_studies - previous_studies, 
-                 ifelse(current_studies - previous_studies == 1, " study has", " studies have"),
-                 " data extracted but not yet included in the analysis")
+          paste0(nrow(new_studies()), 
+                 ifelse(nrow(new_studies()) == 1, " study has", " studies have"),
+                 " data extracted/updated but not yet included in the analysis")
         }
         df <- data.frame(
           Search_date = as.Date(last_search_date(), "%d-%b-%Y"),
@@ -170,7 +169,6 @@ home_page_server <- function(id, demo_date, activity, last_search_date, studies,
       
       observe({
         saveRDS(published_updates(), 'Saved_dfs/published_updates.rds')
-        saveRDS(non_peer_review_update(), 'Saved_dfs/non_published_update.rds')
         saveRDS(protocol_updates(), 'Saved_dfs/protocol_updates.rds')
       })
       

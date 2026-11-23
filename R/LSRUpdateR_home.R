@@ -182,8 +182,6 @@ LSRUpdateR_home_server <- function(id, LSRUpdateR_session, parent_session, activ
       ### Conduct manual update ###
       #---------------------------#
       
-      
-      
       # Move user to manual update page
       observeEvent(input$run_update, {
         bslib::nav_select("LSRUpdateR_navbar", selected = "manual_update", session = LSRUpdateR_session)
@@ -198,7 +196,7 @@ LSRUpdateR_home_server <- function(id, LSRUpdateR_session, parent_session, activ
         
         # Filter to relevant activities & sort by date
         LSRUpdateR_activity <- activity_df() %>% 
-          filter(Category == "LSRUpdateR") %>%
+          filter(Category %in% c("LSRUpdateR", "Manual Update")) %>%
           arrange(desc(Date))
         
         if (nrow(LSRUpdateR_activity) == 0) {

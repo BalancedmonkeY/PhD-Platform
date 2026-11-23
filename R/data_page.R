@@ -26,12 +26,14 @@ data_page_ui <- function(id) {
 #' @param id ID of the module.
 #' @param demo_date Current demo date
 #' @param activity Reactive activity log
+#' @param non_peer_review_update Reactiveval of key details of latest non-peer-reviewed update
+#' @param published_updates ReactiveVal of all published updates
 #'
 #' @return list containing
 #' - loaded data frame(s) (each outcome)
 #' - last search date
 #' - unique studies
-data_page_server <- function(id, demo_date, activity) {
+data_page_server <- function(id, demo_date, activity, non_peer_review_update, published_updates) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -108,15 +110,22 @@ data_page_server <- function(id, demo_date, activity) {
         bindEvent(input$last_search_date, ignoreInit = TRUE)
       
 
+      # Vector of new studies #
+      new_studies <- reactive({
+        # Extract last data activity (and what search date was reported)
+        previous_search_date <- ifelse(is.null(non_peer_review_update()),
+                                       published_updates() %>% filter(Publish_date == max(published_updates()$Publish_date)) %>% select("Search_date"),
+                                       non_peer_review_update()$Search_date)
+        # Obtain vector of names of latest
+        studies() %>% filter(Included_Date > previous_search_date & Included_Date <= input$last_search_date) %>%
+          select("Study")
+      })
+      
       # Add new data activity logs #
       observe({
-        # Extract last data activity (and what search date was reported)
-        latest_data_entry_log <- activity() %>% filter(Category == "Data") %>% filter(Date == max(Date))
-        previous_search_date <- as.Date(gsub(".*last search date to (\\d{2} [a-zA-Z]{3} \\d{4}).*", "\\1", latest_data_entry_log$Details), "%d %b %Y")
-        # Calculate number of new studies
-        current_number_studies <- nrow(studies() %>% filter(Included_Date <= input$last_search_date))
-        previous_number_studies <- nrow(studies() %>% filter(Included_Date <= previous_search_date))
-        number_new_studies <- current_number_studies - previous_number_studies
+        
+        # Obtain number of new studies
+        number_new_studies <- nrow(new_studies())
 
         # Update activity log
         new_activity_df <- activity() %>%
@@ -129,7 +138,8 @@ data_page_server <- function(id, demo_date, activity) {
       return(list(
         data = data,
         last_search_date = reactive({input$last_search_date}),
-        studies = studies
+        studies = studies,
+        new_studies = new_studies
         )
       )
     }

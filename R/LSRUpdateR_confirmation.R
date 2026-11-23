@@ -26,12 +26,14 @@ LSRUpdateR_confirmation_ui <- function(id) {
 #' @param active_page Which page is active within LSRUpdateR page
 #' @param LSRUpdateR_results Results from running LSRUpdateR function
 #' @param activity The latest activity log
-#' @param suggested_scenarios List of which scenarios led to an update being suggested
 #' @param results_summary Reactive dataframe of summary of results
 #' @param thresholds Reactive dataframe of currently chosen thresholds
+#' @param non_peer_review_update ReactiveVal of non-peer reviewed update summary
+#' @param latest_data_df Reactive dataframe of summarised latest data
+#' @param demo_date The current date for the demo
 #'
 #' @return 
-LSRUpdateR_confirmation_server <- function(id, LSRUpdateR_session, active_page, LSRUpdateR_results, activity, suggested_scenarios, results_summary, thresholds) {
+LSRUpdateR_confirmation_server <- function(id, LSRUpdateR_session, active_page, LSRUpdateR_results, activity, results_summary, thresholds, non_peer_review_update, latest_data_df, demo_date) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -288,13 +290,39 @@ LSRUpdateR_confirmation_server <- function(id, LSRUpdateR_session, active_page, 
       
       observe({
         
-        # Update results_summary
-        results_summary(proposed_new_results())
+        # Freeze values BEFORE updating results_summary
+        new_results <- proposed_new_results()
+        reason_text <- isolate(update_text())
         
-        # Return home
+        # Activity log
+        activity_log <- activity() %>%
+          add_row(Date = demo_date(), Category = "LSRUpdateR",
+                  Details = paste0("LSRUpdateR was run on ", format(demo_date(), "%d %B %Y"), ".
+                                     An update was committed based on the suggestion to update by LSRUpdateR."))
+        activity(activity_log)
+        
+        # Update latest unpublished results
+        latest_summary <- data.frame(Search_date = max(latest_data_df()$Search_date),
+                                     No_studies = max(latest_data_df()$No_studies),
+                                     Reason = reason_text)
+        non_peer_review_update(latest_summary)
+        
+        # Navigate back to home page
         bslib::nav_select("LSRUpdateR_navbar", selected = "home", session = LSRUpdateR_session)
         
-      }) |> bindEvent(input$finish)
+        # Notify update has happened
+        showNotification("Review has been updated. Data throughout LivingStudios will now represent this update.", type = "message", duration = 5)
+        
+        # Update results_summary LAST
+        session$onFlushed(
+          function() {
+            results_summary(new_results)
+          },
+          once = TRUE
+        )
+        
+      }) |> 
+        bindEvent(input$finish)
       
     }
   )
