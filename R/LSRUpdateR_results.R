@@ -127,32 +127,6 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
         
         filter_key(paste0(comparator_filter_lookup[input$comparison_filter], "_", outcome_filter_lookup[input$outcome_filter]))
         
-        # # Create combination grid (i.e., all 9 scenarios)
-        # combinations <- expand.grid(
-        #   dataset = c("cess_df", "AE_df", "SAE_df"),
-        #   comparator = c("NRT", "Non-nicotine EC", "Behavioural or none")
-        # )
-        # combinations$outcome <- rep(c("Cessation", "Adverse Events", "Serious Adverse Events"), 3)
-        # combinations <- combinations %>%
-        #   mutate(
-        #     dataset_short = sub("_df$", "", dataset),
-        #     comparator_short = case_when(
-        #       comparator == "NRT" ~ "NRT",
-        #       comparator == "Non-nicotine EC" ~ "Non-nic",
-        #       comparator == "Behavioural or none" ~ "Behavioural"
-        #     ),
-        #     result_name = paste(comparator_short, dataset_short, sep = "_")
-        #   )
-        # 
-        # Run function that calculates quantitative results for each scenario
-        # quant_results <- purrr::pmap(
-        #   combinations,
-        #   ~ run_quant_info(df_name = ..1, comparator = ..2, outcome = ..3,
-        #                    data_obj = data_begin, thresholds_df = thresholds_ecig, 
-        #                    industry = FALSE, search = FALSE, indirectness = FALSE)
-        # )
-        # names(quant_results) <- combinations$result_name
-        
       }) |>
         bindEvent(c(active_page(), input$outcome_filter, input$comparison_filter))
       
@@ -734,9 +708,10 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
       
       # When update has been suggested and user wishes to continue with the update
       
-      observeEvent(input$continue, {
+      observe({
         bslib::nav_select("LSRUpdateR_navbar", selected = "confirmation", session = LSRUpdateR_session)
-      })
+      }) |>
+        bindEvent(input$continue)
       
       # When update has been suggested but user doesn't wish to go with the update
       
@@ -747,10 +722,34 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
             title = "Cancel Suggested Update",
             footer = modalButton("Close"),
             easy_close = TRUE,
-            size = "l",
+            size = "xl",
             div(
-              h5("LSRUpdateR suggested an update, but you have selected to cancel the suggested update. Please confirm that you wish to proceed with the cancellation of the update.
+              h5("LSRUpdateR suggested an update, but you have selected to cancel the suggested update. Please indicate why you wish to not update and confirm by pressing the 'Confirm Cancellation' button.
                  If not, close this window to return to where you were."),
+              fluidRow(
+                column(3, checkboxGroupInput(inputId = ns("cancellation_reason"),
+                                             label = "Decided not to update due to:",
+                                             choices = c("Upcoming pivotal trial" = "pivotal_trial",
+                                                         "Upcoming large trial" = "large_trial",
+                                                         "Known new data incoming" = "new_data"))),
+                column(8, conditionalPanel(condition = "input.cancellation_reason.includes('pivotal_trial')", ns = ns,
+                                           textInput(inputId = ns("pivotal_details"),
+                                                     label = "Specify details", width = '100%',
+                                                     placeholder = "Please type what is pivotal about the relevant upcoming trial...")),
+                       conditionalPanel(condition = "input.cancellation_reason.includes('large_trial')", ns = ns,
+                                        numericInput(inputId = ns("large_details"),
+                                                  label = "Specify estimated sample size of relevant upcoming trial",
+                                                  value = 0, width = '100%')),
+                       conditionalPanel(condition = "input.cancellation_reason.includes('new_data')", ns = ns,
+                                        textInput(inputId = ns("new_details"),
+                                                  label = "Specify details", width = '100%',
+                                                  placeholder = "Please type the new data that is expected to be part of the relevant upcoming trial...")),
+                       conditionalPanel(condition = "input.cancellation_reason && input.cancellation_reason.length > 0", ns = ns,
+                                        textInput(inputId = ns("name"),
+                                                  label = "Specify relevant studies", width = '100%',
+                                                  placeholder = "Please type the relevant upcoming studies (e.g., Pulvers 2020)")),
+                       offset = 1)
+              ),
               actionButton(ns("confirm_cancel"), "Confirm Cancellation")
             )
           )
@@ -760,11 +759,46 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
       # Move back home and add activity log note if committing to cancellation of update
       observe({
         
+        # Add details of why no update
+        no_update_wording <- function(reason, pivotal_details, large_details, new_data_details, studies) {
+          
+          # Ensure words are in lower case
+          pivotal_details <- tolower(pivotal_details)
+          large_details <- tolower(large_details)
+          new_data_details <- tolower(new_data_details)
+          
+          # Create templates for each update reason
+          templates <- list(
+            pivotal_trial = paste0("an upcoming pivotal trial, specifically,  ", pivotal_details),
+            large_trial = paste0("an upcoming large trial, specifically, with an estimated sample size of ", large_details),
+            new_data = paste0("known new data incoming, specifically, ", new_data_details)
+          )
+          
+          # Compile depending on number of reasons #
+          if (length(reason) == 1) {
+            reason_text <- templates[[reason]]
+          } else if (length(reason) == 2) {
+            reason_text <- paste0(templates[[reason[1]]], ", and ", templates[[reason[2]]])
+          } else if (length(reason) == 3) {
+            reason_text <- paste0(templates[[reason[1]]], ", ", templates[[reason[2]]], ", and ", templates[[reason[3]]])
+          }
+          
+          return(
+            paste0("due to the following known upcoming study(ies), ", studies, ", ", reason_text, ".")
+          )
+        }
+
+        update_text <- no_update_wording(reason = input$cancellation_reason, 
+                                         pivotal_details = input$pivotal_details, 
+                                         large_details = input$large_details, 
+                                         new_data_details = input$new_details,
+                                         studies = input$name)
+        
         # Activity log
         activity_log <- activity() %>%
           add_row(Date = demo_date(), Category = "LSRUpdateR",
                   Details = paste0("LSRUpdateR was run on ", format(demo_date(), "%d %B %Y"), ". 
-                                     LSRUpdateR suggested an update but the user decided to not go ahead with the suggested update."))
+                                     LSRUpdateR suggested an update but the user decided to not go ahead ", update_text))
         activity(activity_log)
         
         # Close Modal
