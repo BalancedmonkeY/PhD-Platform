@@ -18,7 +18,8 @@ ui <- fluidPage(
               LSRUpdateR_page_ui(id = "LSRUpdateR")),
     nav_panel(title = "Activity", value = "activity_page",
               activity_page_ui(id = "activity")),
-    nav_panel(title = "Export", value = "export_page"),
+    nav_panel(title = "Export", value = "export_page",
+              export_page_ui(id = "export")),
     title = "LivingStudios",
     theme = bs_theme(bootswatch = "spacelab")
   )

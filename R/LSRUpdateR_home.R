@@ -119,7 +119,7 @@ LSRUpdateR_home_server <- function(id, LSRUpdateR_session, parent_session, activ
           # Unpack data objects
           data <- data_object$data()
           most_recent_search_date <- max(latest_data_df()$Search_date)
-          last_update_search_date <- latest_data_df() %>% filter(stringr::str_detect(Status, "update")) %>% pull(Search_date) %>% max()
+          last_update_search_date <- latest_data_df() %>% filter(stringr::str_detect(Status, " update")) %>% pull(Search_date) %>% max()
         
           # Remove any expired studies
           if(nrow(filter(data$cess_df, Excluded_Date < most_recent_search_date)) != 0) {

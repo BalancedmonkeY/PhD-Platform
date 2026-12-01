@@ -491,7 +491,7 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
         }
         
         current_state_paragraph <- paste0("Under the latest public update which included studies identified in searches up to <i>", 
-                              format(latest_data_df() %>% filter(stringr::str_detect(Status, "update")) %>% pull(Search_date) %>% max(), "%d %B %Y"),
+                              format(latest_data_df() %>% filter(stringr::str_detect(Status, " update")) %>% pull(Search_date) %>% max(), "%d %B %Y"),
                               "</i>, the certainty of evidence was graded as <b>",
                               viewed_summaries()$GRADE,
                               "</b> - ", downgrading_sentence
@@ -614,7 +614,7 @@ LSRUpdateR_results_server <- function(id, LSRUpdateR_session, active_page, LSRUp
         
         
         current_state_paragraph <- paste0("Under the latest public update which included studies identified in searches up to <i>", 
-                                          format(latest_data_df() %>% filter(stringr::str_detect(Status, "update")) %>% pull(Search_date) %>% max(), "%d %B %Y"),
+                                          format(latest_data_df() %>% filter(stringr::str_detect(Status, " update")) %>% pull(Search_date) %>% max(), "%d %B %Y"),
                                           "</i>, the pooled RR was <b>",
                                           viewed_summaries()$RR, " ", viewed_old_df()$CI, 
                                           " </b> - ", 

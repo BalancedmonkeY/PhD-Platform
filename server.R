@@ -170,6 +170,13 @@ server <- function(input, output, session) {
     new_studies = data_object$new_studies
   )
   
+  ### Export Page Server ###
+  #------------------------#
+  
+  export_page_server(
+    id = "export"
+  )
+  
   # Save reactiveVals for future loads
   observe({
     saveRDS(results_summary(), "Saved_dfs/results_summary.rds")
