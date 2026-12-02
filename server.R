@@ -174,7 +174,10 @@ server <- function(input, output, session) {
   #------------------------#
   
   export_page_server(
-    id = "export"
+    id = "export",
+    latest_data_df = home_obj$latest_data_df, 
+    latest_results_df = results_summary, 
+    data = data_object$data
   )
   
   # Save reactiveVals for future loads
